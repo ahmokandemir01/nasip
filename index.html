@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090a10">
+<title>Nasipse sizindir :)</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{
+    min-height:100vh;min-height:100svh;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:clamp(40px,8vh,72px);
+    padding:24px;overflow:hidden;background:#090a10;color:#fff;
+    font-family:"Bricolage Grotesque",system-ui,sans-serif
+  }
+  .isik{
+    position:fixed;z-index:-1;width:70vmax;height:70vmax;border-radius:50%;pointer-events:none;
+    animation:gez 14s ease-in-out infinite alternate
+  }
+  .mavi{left:-25vmax;bottom:-35vmax;background:radial-gradient(circle,rgba(42,171,238,.42),transparent 68%)}
+  .turuncu{right:-25vmax;top:-38vmax;background:radial-gradient(circle,rgba(255,122,61,.34),transparent 68%);animation-delay:-7s}
+  h1{
+    position:relative;font-weight:800;font-size:min(15vw,30vh);line-height:1.08;
+    letter-spacing:-.02em;text-align:center;white-space:nowrap;
+    cursor:default;user-select:none;-webkit-user-select:none
+  }
+  h1 .satir{display:block}
+  h1 i{display:inline-block;font-style:normal;will-change:transform}
+  h1 .gulus{color:#ffb35c}
+  .btn{
+    position:relative;display:inline-flex;align-items:center;gap:14px;padding:20px 38px;
+    border-radius:99px;background:#2aabee;color:#06131b;text-decoration:none;
+    font-weight:700;font-size:1.3rem;transition:transform .25s,background .25s;
+    animation:belir .7s 1.3s both
+  }
+  .btn::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid #2aabee;
+    pointer-events:none;animation:halka 2.4s 2s ease-out infinite both
+  }
+  .btn svg{width:26px;height:26px;transition:transform .3s}
+  .btn:hover{background:#6cc9f7;transform:scale(1.06)}
+  .btn:hover svg{transform:translate(4px,-4px) rotate(8deg)}
+  .btn:focus-visible{outline:3px solid #fff;outline-offset:5px}
+  @keyframes gez{to{transform:translate(16vmax,9vmax) scale(1.15)}}
+  @keyframes belir{from{opacity:0}}
+  @keyframes halka{from{opacity:.8}to{opacity:0;transform:scale(1.25,1.6)}}
+  @media(prefers-reduced-motion:reduce){.isik,.btn,.btn::before{animation:none}.btn::before{display:none}}
+</style>
+</head>
+<body>
+
+<div class="isik mavi"></div>
+<div class="isik turuncu"></div>
+
+<h1 id="yazi" aria-label="Nasipse sizindir :)">
+  <span class="satir" aria-hidden="true">NASİPSE</span>
+  <span class="satir" aria-hidden="true">SİZİNDİR :)</span>
+</h1>
+
+<a class="btn" href="https://t.me/vizyon" target="_blank" rel="noopener">
+  <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 11.5 22 3l-3.5 18-6.3-4.8L9 20l-.5-5.8L18 6.5 6.3 13.2z"/></svg>
+  Telegram
+</a>
+
+<script>
+  const yazi = document.getElementById("yazi");
+  const harfler = [];
+
+  // Yazıyı harflere böler
+  yazi.querySelectorAll(".satir").forEach(satir => {
+    const metin = satir.textContent;
+    satir.textContent = "";
+    for (const c of metin) {
+      if (c === " ") { satir.append(" "); continue; }
+      const el = document.createElement("i");
+      el.textContent = c;
+      if (c === ":" || c === ")") el.className = "gulus";
+      satir.append(el);
+      harfler.push({ el, x: 0, y: 0, vx: 0, vy: 0, mx: 0, my: 0 });
+    }
+  });
+
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    let imlec = null, son = performance.now();
+    const bas = son;
+
+    const olc = () => {
+      const k = yazi.getBoundingClientRect();
+      harfler.forEach(h => {
+        h.mx = k.left + h.el.offsetLeft + h.el.offsetWidth / 2;
+        h.my = k.top + h.el.offsetTop + h.el.offsetHeight / 2;
+      });
+    };
+    olc();
+    addEventListener("resize", olc);
+    if (document.fonts) document.fonts.ready.then(olc);
+
+    // Harfler ekranın üstünden başlar
+    harfler.forEach(h => {
+      h.y = -innerHeight;
+      h.el.style.transform = `translateY(${h.y}px)`;
+    });
+
+    const izle = e => imlec = { x: e.clientX, y: e.clientY };
+    addEventListener("pointermove", izle);
+    addEventListener("pointerdown", izle);
+    addEventListener("pointerup", e => { if (e.pointerType !== "mouse") imlec = null; });
+    addEventListener("pointercancel", () => imlec = null);
+    document.documentElement.addEventListener("pointerleave", () => imlec = null);
+
+    requestAnimationFrame(function dongu(t) {
+      const dt = Math.min(Math.max((t - son) / 1000, 0.001), 0.025);
+      son = t;
+      const alan = Math.max(110, innerWidth * .13);
+
+      harfler.forEach((h, i) => {
+        if (t - bas < 150 + i * 55) return; // sırayla düşerler
+        let hx = 0, hy = Math.sin(t / 900 + i * .5) * 5; // hafif dalga
+        if (imlec) {
+          const dx = h.mx - imlec.x, dy = h.my - imlec.y;
+          const uzaklik = Math.hypot(dx, dy) || 1;
+          if (uzaklik < alan) {
+            const guc = (1 - uzaklik / alan) * alan * .6;
+            hx += dx / uzaklik * guc;
+            hy += dy / uzaklik * guc;
+          }
+        }
+        h.vx += ((hx - h.x) * 130 - h.vx * 11) * dt;
+        h.vy += ((hy - h.y) * 130 - h.vy * 11) * dt;
+        h.x += h.vx * dt;
+        h.y += h.vy * dt;
+        h.el.style.transform = `translate(${h.x}px,${h.y}px) rotate(${h.x * .25}deg)`;
+      });
+      requestAnimationFrame(dongu);
+    });
+  }
+</script>
+</body>
+</html>
